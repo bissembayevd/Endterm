@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import PageHeader from './PageHeader';
 import '../styles/account.css';
@@ -22,6 +22,7 @@ const errorMessages = {
 
 export default function AccountForm({ signUp = false }) {
   const { user, loading, failed, actions } = useAuth();
+  const location = useLocation();
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,7 +54,8 @@ export default function AccountForm({ signUp = false }) {
     }
   }
 
-  if (user) return <Navigate to="/profile" replace />;
+  // After sign-in, go back to the protected page that sent the user here (or to the profile).
+  if (user) return <Navigate to={location.state?.from ?? '/profile'} replace />;
   const unavailable = !actions || failed;
   const fields = [
     { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
@@ -90,7 +92,7 @@ export default function AccountForm({ signUp = false }) {
       {loading && <p className="account-hint" role="status">Restoring your session…</p>}
       <p className="account-switch">
         {signUp ? 'Already have an account? ' : 'New to CS2 Arena? '}
-        <Link to={signUp ? '/login' : '/sign-up'}>{signUp ? 'Login' : 'Sign Up'}</Link>
+        <Link to={signUp ? '/login' : '/sign-up'} state={location.state}>{signUp ? 'Login' : 'Sign Up'}</Link>
       </p>
     </form>
   </section>;
