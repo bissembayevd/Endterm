@@ -7,3 +7,5 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 
 .offline-indicator { margin: 0; padding: 8px 16px; text-align: center; background: #292614; color: #f1d889; font-size: 13px; }
+.offline-screen > svg { color: var(--accent); margin-bottom: 12px; }
+.offline-screen .player-form-actions { justify-content: center; flex-wrap: wrap; }

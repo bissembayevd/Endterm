@@ -11,6 +11,7 @@ import Layout from './components/Layout';
 import Home from './pages/Home';
 import Matches from './pages/Matches';
 import NotFound from './pages/NotFound';
+import Offline from './pages/Offline';
 import TeamDetails from './pages/TeamDetails';
 import Teams from './pages/Teams';
 import NewsDetails from './pages/NewsDetails';
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="my-rosters" element={<MyRosters />} />
           <Route path="my-rosters/:rosterId" element={<RosterDetails />} />
         </Route>
+        <Route path="offline" element={<Offline />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
