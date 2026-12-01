@@ -23,7 +23,6 @@
 .competition-detail-panel { border: 1px solid var(--border); border-radius: 9px; padding: 26px; background: #141714; margin-top: 24px; }
 .competition-detail-panel h2 { font-size: 20px; }
 .competition-detail-panel p { font-size: 14px; }
-.competition-detail-panel .competition-date-note { font-size: 12px; margin-top: 22px; margin-bottom: 0; }
 .tournament-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 0; }
 .tournament-card { background: #141714; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
 .tournament-card:hover { border-color: #536441; }
