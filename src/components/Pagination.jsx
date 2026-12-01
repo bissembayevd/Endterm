@@ -1,4 +1,4 @@
-export default function Pagination({ page, pageCount, onPageChange, label = 'Teams pagination' }) {
+export default function Pagination({ page, pageCount, onPageChange, label = 'Pagination' }) {
   if (pageCount < 2) return null;
   return (
     <nav className="pagination" aria-label={label}>

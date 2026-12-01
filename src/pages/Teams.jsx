@@ -37,7 +37,7 @@ export default function Teams() {
         {results.total ? <>
           <div className="directory-column-labels" aria-hidden="true"><span>Rank</span><span>Team</span><span>Country / region</span><span>Players</span><span>Profile</span></div>
           <ol className="team-directory" aria-label="Team rankings">{results.items.map((team) => <TeamRankingRow key={team.id} team={team} />)}</ol>
-          <Pagination page={results.page} pageCount={results.pageCount} onPageChange={setPage} />
+          <Pagination label="Teams pagination" page={results.page} pageCount={results.pageCount} onPageChange={setPage} />
         </> : <RequestState title={teams.length ? 'No teams match your search' : 'No teams available'} message={teams.length ? 'Try another name or country, or reset your filters.' : 'The directory is currently empty.'} onRetry={teams.length ? resetControls : undefined} actionLabel="Reset filters" />}
       </>}
     </div>

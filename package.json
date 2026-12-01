@@ -1,7 +1,7 @@
 {
   "name": "cs2-arena",
   "version": "1.0.0",
-  "description": "CS2 ARENA university project — Phase 2 data layer",
+  "description": "CS2 ARENA — React end-term project: CS2 player directory with private rosters, Firebase auth and PWA",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 import SafeImage from './SafeImage';
 
 import DateLabel from './DateLabel';
+import { formatPrize } from '../utils/format';
 
 
 
-export const formatPrize = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
 
 
 

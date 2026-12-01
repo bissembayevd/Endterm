@@ -8,7 +8,7 @@ import MatchRow from '../components/MatchRow';
 import PageHeader from '../components/PageHeader';
 import DateLabel from '../components/DateLabel';
 import SafeImage from '../components/SafeImage';
-import { formatPrize } from '../components/TournamentCard';
+import { formatPrize } from '../utils/format';
 import { relatedMatches } from '../utils/competitionDirectory';
 import '../styles/teams.css';
 import '../styles/competitions.css';
