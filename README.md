@@ -1,0 +1,163 @@
+# CS2 ARENA
+
+Учебный проект — портал о Counter-Strike 2. Новости, команды, игроки, матчи и турниры.
+
+Планируемый отдельный адрес GitHub Pages для репозитория `Endterm` — `https://<github-owner>.github.io/Endterm/`. Адрес API появится после создания отдельного сервиса Render.
+
+Frontend: React, Vite, React Router, JavaScript и CSS.
+Backend: Python, FastAPI, SQLAlchemy и PostgreSQL для локального запуска.
+
+## Реализованные функции
+
+- Home, About и собственная страница 404. Публичные страницы команд, игроков, матчей, турниров и новостей.
+- Каталог Players с серверным поиском, пятью фильтрами, сортировкой и пагинацией. Настройки сохраняются в URL. Карточка игрока и список Free Agents.
+- Signup и Login через Firebase, восстановление сессии и выход. Profile, My Rosters и Dashboard доступны после входа. Каждый состав принадлежит одному аккаунту и вмещает до пяти игроков.
+- Устанавливаемая PWA с офлайн-доступом к ранее открытым страницам каталога и карточкам.
+
+## Локальный запуск с PostgreSQL
+
+Нужны Node.js 22.12+, Python 3.12+ и локальный PostgreSQL. Один раз создайте отдельную роль и пустую базу для Endterm. Команды ниже предполагают доступ под локальной административной ролью `postgres`.
+
+```powershell
+createuser -h 127.0.0.1 -U postgres --pwprompt cs2_arena_app
+createdb -h 127.0.0.1 -U postgres -O cs2_arena_app cs2_arena_endterm
+```
+
+Если используете Docker вместо локального сервера, создайте базу и роль через контейнер с постоянным томом. Используйте PowerShell 7. Пароль вводится скрыто и передаётся контейнеру из окружения.
+
+```powershell
+$env:POSTGRES_PASSWORD = Read-Host -MaskInput 'Пароль базы Endterm'
+docker run -d --name cs2-endterm-postgres -p 127.0.0.1:5432:5432 -v cs2-endterm-pgdata:/var/lib/postgresql/data --env POSTGRES_USER=cs2_arena_app --env POSTGRES_DB=cs2_arena_endterm --env POSTGRES_PASSWORD postgres:16
+Remove-Item Env:POSTGRES_PASSWORD
+docker exec cs2-endterm-postgres pg_isready -U cs2_arena_app -d cs2_arena_endterm
+```
+
+Из корня проекта в PowerShell 7. Оставьте пароль только в окружении локального процесса.
+
+```powershell
+cd backend
+py -3 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+$env:DATABASE_URL = 'postgresql+psycopg://cs2_arena_app@127.0.0.1:5432/cs2_arena_endterm'
+$env:PGPASSWORD = Read-Host -MaskInput 'Пароль базы Endterm'
+.venv/Scripts/python.exe -m alembic upgrade head
+.venv/Scripts/python.exe -m app.import_sqlite
+.venv/Scripts/python.exe -m app.import_sqlite --verify-only
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Если используется локальный файл паролей libpq, вместо `PGPASSWORD` задайте `PGPASSFILE` абсолютным путём к нему. Файл `.env.pgpass` исключён из Git.
+
+Импорт читает `backend/arena.db` в режиме только чтения, сохраняет все поля и ID, сверяет записи и связи до фиксации транзакции. Если в одной из целевых таблиц уже есть записи, команда прерывается. Для повторной сверки, в том числе после перезапуска API, используйте `--verify-only`. PostgreSQL получает схему из Alembic. При старте FastAPI с PostgreSQL автосоздание таблиц и seed отключены.
+
+В другом терминале из корня проекта:
+
+```powershell
+npm ci
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
+npm run dev
+```
+
+Откройте [список свободных агентов](http://127.0.0.1:5173/Endterm/#/free-agents) или [документацию API](http://127.0.0.1:8000/docs).
+
+## Вход и профиль
+
+1. В отдельном проекте Firebase откройте **Authentication → Sign-in method**, включите **Email/Password** и сохраните. В **Authentication → Settings → Password policy** задайте режим **Require**, минимум 8 символов, цифру и специальный символ.
+2. В **Project settings → General → Your apps** зарегистрируйте Web app. Скопируйте четыре значения `VITE_FIREBASE_*` из Web SDK config в локальный файл `.env.local` рядом с `.env.example` и перезапустите Vite.
+3. В **Project settings → Service accounts** настройте Application Default Credentials. Для локального запуска с JSON-ключом храните его за пределами Endterm. Перед запуском FastAPI задайте `FIREBASE_PROJECT_ID` и `GOOGLE_APPLICATION_CREDENTIALS` в том же терминале.
+
+```powershell
+$env:FIREBASE_PROJECT_ID = 'your-firebase-project-id'
+$env:GOOGLE_APPLICATION_CREDENTIALS = 'C:/path/outside/Endterm/firebase-admin.json'
+```
+
+Профиль получает email и UID через `GET /api/me` с Firebase ID-токеном. Настройки PostgreSQL при этом остаются теми же. Публичный каталог доступен гостям.
+
+## Переменные окружения
+
+| Переменная | Назначение |
+|---|---|
+| `VITE_BASE_PATH` | Путь фронтенда. Локально по умолчанию `/Endterm/`, в GitHub Actions берётся из настроек Pages. |
+| `VITE_API_BASE_URL` | Адрес FastAPI без `/api`. Для production-сборки задаётся перед `npm run build`. |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Публичная конфигурация веб-приложения Firebase. |
+| `APP_ENV` | На Render задано `production`. Требует PostgreSQL, явный CORS и облачный проект Firebase. |
+| `DATABASE_URL` | Подключение SQLAlchemy к PostgreSQL. |
+| `PGPASSWORD` или `PGPASSFILE` | Пароль PostgreSQL в окружении процесса или путь к локальному файлу паролей. |
+| `CORS_ORIGINS` | Разрешённые адреса фронтенда через запятую. Для Vite dev по умолчанию разрешён порт 5173. |
+| `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS` | Проект Firebase и путь к серверному JSON для локальных ADC. |
+| `VITE_FIREBASE_AUTH_EMULATOR_URL`, `FIREBASE_AUTH_EMULATOR_HOST` | Опциональные адреса локального Auth Emulator для проекта с префиксом `demo-`. Первый адрес с `http://`, второй без схемы. |
+
+Пример находится в [`.env.example`](.env.example). Серверный JSON храните за пределами проекта.
+
+## API
+
+Локальная документация [Swagger UI](http://127.0.0.1:8000/docs) и [OpenAPI JSON](http://127.0.0.1:8000/openapi.json).
+
+| Маршрут | Назначение |
+|---|---|
+| `GET /api/health` | Проверка доступности API. |
+| `GET /api/players/directory` | Поиск и фильтрация всего каталога. Параметры `q`, `country`, `team`, `role`, `status`, `age`, `sort`, `page`, `pageSize`. Ответ содержит `items`, `total`, `page` и `pageSize`. |
+| `GET /api/players/directory/options` | Опции фильтров из каталога. |
+| `GET /api/players/{id}` | Карточка игрока. `GET /api/players` возвращает массив для Free Agents и страниц команд. Публичный каталог доступен только для чтения. |
+| `GET /api/me` | UID и email из проверенного Firebase ID-токена. |
+| `GET, POST /api/rosters`; `GET, PATCH, DELETE /api/rosters/{id}` | Список и управление составами текущего пользователя. |
+| `POST /api/rosters/{id}/members`; `DELETE /api/rosters/{id}/members/{playerId}` | Добавление и удаление участника. |
+
+Запись в каталог нужна локальным тестам с SQLite. Маршруты записи выключены по умолчанию и включаются только при `APP_ENV=local`, `ENABLE_LOCAL_PLAYER_WRITES=1`, использовании SQLite и запросах с loopback. Для такого запуска привязывайте Uvicorn к `127.0.0.1`. На Render маршруты записи в каталог отсутствуют.
+
+Для профиля и составов передавайте `Authorization: Bearer <Firebase ID token>`. Пример выборки каталога: `/api/players/directory?status=free-agent&sort=rating-desc&page=1&pageSize=20`.
+
+## PWA и офлайн-режим
+
+Для локальной проверки production-сборки добавьте `http://127.0.0.1:4173` в `CORS_ORIGINS` при запуске FastAPI, затем выполните из корня:
+
+```powershell
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
+npm run build
+npm run preview -- --host 127.0.0.1
+```
+
+Откройте `http://127.0.0.1:4173/Endterm/#/players`, дождитесь активации Service Worker и откройте каталог с нужными фильтрами и карточки, которые хотите читать офлайн. Установка доступна из меню браузера, поддерживающего PWA.
+
+При сборке Vite формирует список файлов для предварительного кеширования, включая HTML, JS и CSS-чанки, manifest, иконки и изображения-заглушки. Service Worker обслуживает оболочку в пределах `/Endterm/`; HashRouter сохраняет маршрут при перезагрузке. Посещённые локальные изображения кешируются при загрузке.
+
+Для публичных GET каталога и карточек Service Worker сначала запрашивает сеть. При сбое он берёт ранее сохранённый успешный ответ по полному URL с query-параметрами. Если ответа нет, приложение показывает офлайн-экран с повтором запроса. Приватные API, Firebase Auth, запросы с Authorization и операции записи проходят мимо Cache Storage.
+
+Имя кеша включает хеш сборки. После активации новой версии удаляются старые кеши CS2 Arena в её области действия. Пока открыты вкладки со старой версией, они продолжают пользоваться своей оболочкой. Для обновления закройте все вкладки приложения и откройте его снова.
+
+## Проверка
+
+```sh
+npm test
+npm run build
+```
+
+Из папки `backend` выполните `.venv/Scripts/python.exe -m unittest discover -s tests`.
+
+## Отдельная публикация Endterm
+
+1. **GitHub.** Создайте отдельный репозиторий `Endterm` и привяжите к нему локальный проект. В **Settings → Pages** выберите **GitHub Actions**. После загрузки кода запуск workflow **Deploy Endterm frontend to GitHub Pages** выполняется вручную. Workflow берёт путь сайта из Pages, включая `/` для корневого сайта. Для репозитория `Endterm` используйте origin `https://<github-owner>.github.io` в CORS, без `/Endterm/` и завершающего слеша.
+2. **Firebase Console.** В отдельном облачном проекте включите Email/Password, настройте политику пароля из раздела «Вход и профиль» и зарегистрируйте Web app. В **Authentication → Settings → Authorized domains** добавьте hostname GitHub Pages, например `<github-owner>.github.io`, без протокола и пути. В GitHub задайте переменные `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` и `VITE_FIREBASE_APP_ID` по конфигурации этого Web app. Это публичные параметры. JSON сервисного аккаунта на фронтенд не передаётся.
+3. **Render.** Создайте пустую Render PostgreSQL в регионе сервиса и новый Blueprint из репозитория Endterm. Шаблон создаёт отдельный сервис `cs2-arena-endterm-api` на платном плане Starter, поскольку использует pre-deploy команду `python -m alembic upgrade head`. Автодеплой выключен. В настройках сервиса задайте `DATABASE_URL` из **Internal Database URL**, `CORS_ORIGINS` и `FIREBASE_PROJECT_ID`. Загрузите серверный JSON Firebase в **Environment → Secret Files** с именем `firebase-admin.json`. FastAPI получает путь `/etc/secrets/firebase-admin.json` через `GOOGLE_APPLICATION_CREDENTIALS`.
+4. **Импорт.** Первый pre-deploy применяет Alembic к пустой облачной базе. Импорт запускайте один раз из локальной папки `backend`, где лежит исходная `arena.db`. Для этого временно разрешите подключение со своего IP и используйте **External Database URL**, который указывает на ту же облачную базу.
+
+```powershell
+$env:DATABASE_URL = Read-Host -MaskInput 'External Database URL облачной PostgreSQL'
+$env:PGSSLMODE = 'require'
+try {
+    .venv/Scripts/python.exe -m alembic current
+    if ($LASTEXITCODE -ne 0) { throw 'Не удалось проверить ревизию Alembic' }
+    .venv/Scripts/python.exe -m app.import_sqlite
+    if ($LASTEXITCODE -ne 0) { throw 'Импорт прерван' }
+    .venv/Scripts/python.exe -m app.import_sqlite --verify-only
+    if ($LASTEXITCODE -ne 0) { throw 'Сверка не прошла' }
+} finally {
+    Remove-Item Env:DATABASE_URL,Env:PGSSLMODE -ErrorAction SilentlyContinue
+}
+```
+
+Ожидаются 153 игрока, 24 команды, 30 новостей, 40 матчей и 12 турниров. Если база уже содержит данные каталога, скрипт прервёт импорт. Исходную SQLite, `.env.pgpass`, серверный JSON и строки подключения с паролем не добавляйте в репозиторий. После сверки закройте внешний доступ к базе, если он больше не нужен.
+
+5. **Проверка перед публикацией фронтенда.** Убедитесь, что API отвечает по HTTPS, каталог возвращает 153 игрока, а `GET /api/me` без токена возвращает HTTP 401. В GitHub задайте `VITE_API_BASE_URL` с адресом нового Render API без `/api`. Не задавайте `FIREBASE_AUTH_EMULATOR_HOST` на Render. Workflow явно очищает `VITE_FIREBASE_AUTH_EMULATOR_URL`, а FastAPI в `APP_ENV=production` отклоняет запуск с эмулятором или demo-проектом. На опубликованном сайте проверьте вход через облачный Firebase, CORS, изоляцию My Rosters, установку PWA и загрузку офлайн.
+
+Часть составов взята из датированных источников HLTV. Новости, рейтинги, расписания, результаты и непроверенные данные игроков используются как учебные примеры, а не актуальная киберспортивная статистика.

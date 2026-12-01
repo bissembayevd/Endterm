@@ -1,0 +1,54 @@
+name: Deploy Endterm frontend to GitHub Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/configure-pages@v6
+        id: pages
+      - run: npm ci
+      - name: Build Endterm
+        env:
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_AUTH_EMULATOR_URL: ''
+        run: |
+          node --input-type=module -e '
+            const required = ["VITE_API_BASE_URL", "VITE_FIREBASE_API_KEY", "VITE_FIREBASE_AUTH_DOMAIN", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_APP_ID"];
+            for (const name of required) {
+              if (!process.env[name]?.trim()) throw new Error("Missing repository or environment variable: " + name);
+            }
+            const api = URL.parse(process.env.VITE_API_BASE_URL);
+            if (!api || api.protocol !== "https:" || api.username || api.password || api.pathname !== "/" || api.search || api.hash) {
+              throw new Error("VITE_API_BASE_URL must be an HTTPS origin without /api or credentials.");
+            }
+            if (process.env.VITE_FIREBASE_PROJECT_ID.startsWith("demo-")) {
+              throw new Error("GitHub Pages requires a cloud Firebase project.");
+            }
+          '
+          npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v5
+        id: deployment

@@ -1,0 +1,9 @@
+.account-page { width: min(100%, 530px); margin-inline: auto; }
+.account-fields, .account-details { display: grid; gap: 20px; }
+.account-hint { margin: 8px 0 0; font-size: 13px; }
+.account-switch { margin: 24px 0 0; font-size: 14px; }
+.account-switch a { color: var(--accent); text-decoration: underline; }
+.account-details { margin: 0; }
+.account-details dt { color: var(--muted); font-size: 13px; }
+.account-details dd { margin: 5px 0 0; overflow-wrap: anywhere; }
+.account-panel .button:disabled { opacity: .55; cursor: default; }

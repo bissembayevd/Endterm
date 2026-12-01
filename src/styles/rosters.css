@@ -1,0 +1,36 @@
+.rosters-page { max-width: 950px; margin-inline: auto; }
+.roster-layout { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 24px; }
+.roster-panel { max-width: 620px; }
+.roster-fields, .roster-list { display: grid; gap: 12px; }
+.roster-fields textarea { width: 100%; padding: 10px 12px; font: inherit; font-size: 14px; color: inherit; background: #0f120f; border: 1px solid var(--border); border-radius: 6px; resize: vertical; }
+.roster-fields textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.roster-list { padding: 0; margin: 0; list-style: none; }
+.roster-list li { background: #141714; border: 1px solid var(--border); border-radius: 6px; }
+.roster-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; }
+.roster-list span { color: var(--muted); white-space: nowrap; font-size: 13px; }
+.roster-list a:hover { color: var(--accent); }
+.roster-member, .roster-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.roster-member a { flex: 1; }
+.roster-member button { margin-right: 10px; }
+.roster-heading { margin-bottom: 16px; }
+.roster-heading h2 { margin: 0; }
+.roster-heading strong { color: var(--accent); }
+.roster-picker-toggle { border: 0; margin: 0; }
+.roster-picker { margin-top: 16px; max-width: 420px; }
+.roster-picker .form-feedback, .roster-fields + .form-feedback { margin: 16px 0 0; }
+@media (max-width: 700px) { .roster-layout { grid-template-columns: 1fr; } }
+
+.dashboard-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 24px; }
+.dashboard-metrics > div { padding: 18px 20px; background: #141714; border: 1px solid var(--border); border-radius: 9px; }
+.dashboard-metrics dt { font-size: 13px; color: var(--muted); }
+.dashboard-metrics dd { margin: 8px 0 0; font-size: 30px; font-weight: 800; color: var(--accent); }
+.dashboard-breakdowns h2 { font-size: 20px; margin: 0 0 16px; }
+.dashboard-breakdowns p:last-child { margin-bottom: 0; }
+.dashboard-roles { margin: 0; }
+.dashboard-roles > div { display: flex; justify-content: space-between; gap: 12px; padding-block: 11px; border-bottom: 1px solid var(--border); }
+.dashboard-roles > div:last-child { border-bottom: 0; }
+.dashboard-roles dd { margin: 0; color: var(--accent); }
+.roster-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.roster-filters a { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+.roster-filters a[aria-current="true"] { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 640px) { .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
