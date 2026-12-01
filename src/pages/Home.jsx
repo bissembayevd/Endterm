@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+import useApiResource from '../hooks/useApiResource';
 import { RefreshCw } from 'lucide-react';
 import { getNews, getMatches, getTeams, getTournaments } from '../services/api';
 import { selectHomeData } from '../utils/homeData';
@@ -12,32 +13,18 @@ function EmptyMessage({ children }) {
   return <p className="home-empty">{children}</p>;
 }
 
+async function loadHome(options) {
+  const [news, matches, teams, tournaments] = await Promise.all([
+    getNews(options), getMatches(options), getTeams(options), getTournaments(options),
+  ]);
+  return { news, matches, teams, tournaments };
+}
+
 export default function Home() {
-  const [request, setRequest] = useState({ status: 'loading', data: null, error: '' });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    const controller = new AbortController();
-    setRequest({ status: 'loading', data: null, error: '' });
-
-    async function loadHome() {
-      try {
-        const [news, matches, teams, tournaments] = await Promise.all([
-          getNews({ signal: controller.signal }), getMatches({ signal: controller.signal }), getTeams({ signal: controller.signal }), getTournaments({ signal: controller.signal }),
-        ]);
-        if (!cancelled) setRequest({ status: 'success', data: { news, matches, teams, tournaments }, error: '' });
-      } catch (error) {
-        if (!cancelled) setRequest({ status: 'error', data: null, error: error.message || 'Please try again.' });
-      }
-    }
-
-    loadHome();
-    // Ignore requests from unmounted components, previous retries, and StrictMode's first effect.
-    return () => { cancelled = true; controller.abort(); };
-  }, [attempt]);
-
-  const home = request.data ? selectHomeData(request.data) : null;
+  // useApiResource handles cancellation, stale responses and retries (same as other pages).
+  const { status, data, error, retry } = useApiResource(loadHome);
+  const home = useMemo(() => (data ? selectHomeData(data) : null), [data]);
+  const request = { status, error: error?.message || 'Please try again.' };
   const renderMatch = (match) => (
     <MatchCard key={match.id} match={match} team1={home.teamsById.get(match.team1Id)} team2={home.teamsById.get(match.team2Id)} tournament={home.tournamentsById.get(match.tournamentId)} />
   );
@@ -48,7 +35,7 @@ export default function Home() {
       
 
       {request.status === 'loading' && <div className="home-feedback" role="status"><span className="eyebrow">CS2 ARENA</span><h2>Loading the arena…</h2><p>Getting news, matches, and teams.</p></div>}
-      {request.status === 'error' && <div className="home-feedback" role="alert"><h2>Unable to load the homepage</h2><p>{request.error}</p><button type="button" className="button home-retry" onClick={() => setAttempt((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" /> Try again</button></div>}
+      {request.status === 'error' && <div className="home-feedback" role="alert"><h2>Unable to load the homepage</h2><p>{request.error}</p><button type="button" className="button home-retry" onClick={retry}><RefreshCw size={16} aria-hidden="true" /> Try again</button></div>}
 
       {home && (
         <div className="home-columns">

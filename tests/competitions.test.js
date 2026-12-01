@@ -1,11 +1,11 @@
 import './helpers/backendFixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getMatches, getTeams, getTournaments, getMatchById, getTournamentById } from '../src/services/api.js';
+import { getMatches, getTournaments, getMatchById, getTournamentById } from '../src/services/api.js';
 import { selectMatches, selectTournaments, relatedMatches } from '../src/utils/competitionDirectory.js';
 
 test('match tabs, tournament filters, sorting and pagination compose without mutations', async () => {
-  const [matches, teams, tournaments] = await Promise.all([getMatches(), getTeams(), getTournaments()]);
+  const [matches, tournaments] = await Promise.all([getMatches(), getTournaments()]);
   const original = JSON.stringify(matches);
   const upcoming = selectMatches(matches);
   const results = selectMatches(matches, { tab: 'results', sort: 'date-desc' });

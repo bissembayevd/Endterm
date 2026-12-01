@@ -41,3 +41,6 @@
 
 .tournament-card img, .tournament-profile > img { filter: brightness(.82); }
 .team-roster, .agent-grid { min-width: 0; }
+
+/* <main> receives focus from the skip link; it should not show a focus frame. */
+.main-content:focus { outline: none; }

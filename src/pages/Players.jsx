@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { getPlayerDirectory, getPlayerDirectoryOptions } from '../services/api';
 import useDebouncedEffect from '../hooks/useDebouncedEffect';
@@ -31,10 +31,8 @@ export default function Players() {
   const options = useApiResource(getPlayerDirectoryOptions);
   const serialized = writePlayerQuery(query);
   const requestQuery = writePlayerQuery(query, true);
-
-  useEffect(() => {
-    setDraft({ key: location.key, value: query.q });
-  }, [location.key, query.q]);
+  // No effect is needed to sync the draft with the URL: a draft only applies to the navigation
+  // (location.key) it was typed in, so after back/forward the input shows the URL value again.
 
   const update = useCallback((changes) => {
     const next = writePlayerQuery({ ...query, ...changes });
