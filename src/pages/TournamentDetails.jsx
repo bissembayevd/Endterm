@@ -1,7 +1,7 @@
 import { withoutEditionMarker } from '../utils/displayText';
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getTournamentById, getMatches, getTeams } from '../services/api';
+import { getTournamentById, getMatchDirectory, getTeams } from '../services/api';
 import useApiResource from '../hooks/useApiResource';
 import RequestState from '../components/RequestState';
 import MatchRow from '../components/MatchRow';
@@ -9,7 +9,6 @@ import PageHeader from '../components/PageHeader';
 import DateLabel from '../components/DateLabel';
 import SafeImage from '../components/SafeImage';
 import { formatPrize } from '../utils/format';
-import { relatedMatches } from '../utils/competitionDirectory';
 import '../styles/teams.css';
 import '../styles/competitions.css';
 
@@ -20,14 +19,16 @@ export default function TournamentDetails() {
 
 function TournamentProfile({ tournamentId }) {
   const load = useCallback(async (options) => {
-    const [tournament, matches, teams] = await Promise.all([
-      getTournamentById(tournamentId, options), getMatches(options), getTeams(options),
+    // Related matches are filtered on the server (tournament=…), teams are a lookup for names and logos.
+    const query = new URLSearchParams({ tournament: tournamentId, sort: 'date-asc', pageSize: '50' }).toString();
+    const [tournament, related, teams] = await Promise.all([
+      getTournamentById(tournamentId, options), getMatchDirectory(query, options), getTeams(options),
     ]);
-    return { tournament, matches, teams };
+    return { tournament, matches: related.items, teams };
   }, [tournamentId]);
   const { status, data, error, retry } = useApiResource(load);
   const missing = error?.code === 'NOT_FOUND' || error?.code === 'INVALID_ID';
-  const matches = data ? relatedMatches(data.matches, data.tournament.id) : [];
+  const matches = data?.matches ?? [];
 
   return <div>
     <Link className="back-link" to="/tournaments">← All tournaments</Link>

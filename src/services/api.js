@@ -84,6 +84,13 @@
  * @property {string} uid
  * @property {string} email
  *
+ * @template T
+ * @typedef {object} DirectoryPage  One page of a server-side directory (teams, matches, tournaments).
+ * @property {T[]} items
+ * @property {number} total
+ * @property {number} page
+ * @property {number} pageSize
+ *
  * @typedef {{ signal?: AbortSignal }} RequestOptions
  */
 
@@ -152,6 +159,13 @@ export const getPlayerDirectory = (query, options) => request('/players/director
 export const getPlayerById = (id, options) => getById('players', id, options);
 /** @type {(options?: RequestOptions) => Promise<Team[]>} */
 export const getTeams = (options) => request('/teams', options);
+/** @type {(options?: RequestOptions) => Promise<{ countries: string[] }>} */
+export const getTeamDirectoryOptions = (options) => request('/teams/directory/options', options);
+/**
+ * Server-side team search. Query params: q, country, sort (ranking | name-asc | name-desc), page, pageSize.
+ * @type {(query: string, options?: RequestOptions) => Promise<DirectoryPage<Team>>}
+ */
+export const getTeamDirectory = (query, options) => request('/teams/directory' + (query ? '?' + query : ''), options);
 /** @type {(id: string, options?: RequestOptions) => Promise<Team>} */
 export const getTeamById = (id, options) => getById('teams', id, options);
 /** @type {(options?: RequestOptions) => Promise<News[]>} */
@@ -160,10 +174,22 @@ export const getNews = (options) => request('/news', options);
 export const getNewsById = (id, options) => getById('news', id, options);
 /** @type {(options?: RequestOptions) => Promise<Match[]>} */
 export const getMatches = (options) => request('/matches', options);
+/**
+ * Server-side match list. Query params: status (upcoming | completed), tournament, team,
+ * sort (date-asc | date-desc), page, pageSize.
+ * @type {(query: string, options?: RequestOptions) => Promise<DirectoryPage<Match>>}
+ */
+export const getMatchDirectory = (query, options) => request('/matches/directory' + (query ? '?' + query : ''), options);
 /** @type {(id: string, options?: RequestOptions) => Promise<Match>} */
 export const getMatchById = (id, options) => getById('matches', id, options);
 /** @type {(options?: RequestOptions) => Promise<Tournament[]>} */
 export const getTournaments = (options) => request('/tournaments', options);
+/**
+ * Server-side tournament list. Query params: status (upcoming | ongoing | completed),
+ * sort (date-asc | date-desc | prize-desc), page, pageSize.
+ * @type {(query: string, options?: RequestOptions) => Promise<DirectoryPage<Tournament>>}
+ */
+export const getTournamentDirectory = (query, options) => request('/tournaments/directory' + (query ? '?' + query : ''), options);
 /** @type {(id: string, options?: RequestOptions) => Promise<Tournament>} */
 export const getTournamentById = (id, options) => getById('tournaments', id, options);
 

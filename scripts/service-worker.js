@@ -29,7 +29,8 @@ function publicApi(url) {
   const path = url.pathname.slice(apiRoot.pathname.length);
   // Public catalogue lists and details (network-first, cached copy when offline).
   // Private endpoints (/me, /rosters) are never matched and never cached.
-  return ['players', 'teams', 'news', 'matches', 'tournaments', 'players/directory/options'].includes(path) ||
+  return ['players', 'teams', 'news', 'matches', 'tournaments'].includes(path) ||
+    /^(players|teams)\/directory\/options$/.test(path) ||
     /^(players|teams|news|matches|tournaments)\/[a-zA-Z0-9_-]+$/.test(path);
 }
 

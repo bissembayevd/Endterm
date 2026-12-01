@@ -7,7 +7,7 @@ export default function MatchCard({ match, team1, team2, tournament }) {
   const completed = match.status === 'completed';
   return (
     <article className="match-card">
-      <Link to={completed ? '/matches#results' : '/matches'} className="match-card-link">
+      <Link to={completed ? '/matches?tab=results' : '/matches'} className="match-card-link">
         <div className="match-meta">
           <span className={completed ? 'match-status completed' : 'match-status'}>{completed ? 'Completed' : 'Upcoming'}</span>
           <span className="match-tournament">{withoutEditionMarker(tournament?.name ?? 'Tournament unavailable')}</span>

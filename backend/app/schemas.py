@@ -120,3 +120,28 @@ class TournamentOut(BaseModel):
     status: Literal['upcoming', 'ongoing', 'completed']
     prizePool: int
     image: str
+
+
+class TeamDirectoryPage(BaseModel):
+    items: list[TeamOut]
+    total: int
+    page: int
+    pageSize: int
+
+
+class TeamDirectoryOptions(BaseModel):
+    countries: list[str]
+
+
+class MatchDirectoryPage(BaseModel):
+    items: list[MatchOut]
+    total: int
+    page: int
+    pageSize: int
+
+
+class TournamentDirectoryPage(BaseModel):
+    items: list[TournamentOut]
+    total: int
+    page: int
+    pageSize: int

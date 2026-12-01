@@ -67,9 +67,10 @@ test('public data uses network first and keeps distinct query URLs', async () =>
   assert.deepEqual(await (await sw.request(first)).json(), { result: 'fresh' });
 });
 
-test('home page data (news, matches, tournaments) stays available offline', async () => {
+test('home and directory data (news, teams, matches, tournaments) stays available offline', async () => {
   const sw = setup();
-  const urls = ['/api/news', '/api/matches', '/api/tournaments', '/api/teams', '/api/news/news-001'].map((path) => api + path);
+  const urls = ['/api/news', '/api/matches', '/api/tournaments', '/api/teams', '/api/news/news-001',
+    '/api/teams/directory?q=na', '/api/matches/directory?status=completed', '/api/tournaments/directory', '/api/teams/directory/options'].map((path) => api + path);
   sw.env.fetch = async (request) => Response.json({ cached: new URL(request.url).pathname });
   for (const url of urls) await sw.request(url);
   sw.env.fetch = async () => { throw new Error('offline'); };

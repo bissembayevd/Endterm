@@ -28,7 +28,7 @@ function MatchProfile({ matchId }) {
   const missing = error?.code === 'NOT_FOUND' || error?.code === 'INVALID_ID';
 
   return <div>
-    <Link className="back-link" to={data?.match.status === 'completed' ? '/matches#results' : '/matches'}>← All matches</Link>
+    <Link className="back-link" to={data?.match.status === 'completed' ? '/matches?tab=results' : '/matches'}>← All matches</Link>
     {status === 'loading' && <RequestState title="Loading match…" />}
     {status === 'error' && <RequestState error failure={error} title={missing ? 'Match not found' : 'Unable to load match'}
       message={error?.message} onRetry={missing ? undefined : retry} />}

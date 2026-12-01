@@ -64,7 +64,7 @@ export default function Home() {
             <HomeSection id="hot-matches" title="Hot upcoming matches" linkTo="/matches" linkLabel="View all matches">
               {home.upcomingMatches.length ? <div className="match-list">{home.upcomingMatches.map(renderMatch)}</div> : <EmptyMessage>No featured upcoming matches are scheduled.</EmptyMessage>}
             </HomeSection>
-            <HomeSection id="recent-results" title="Recent results" linkTo="/matches#results" linkLabel="View all results">
+            <HomeSection id="recent-results" title="Recent results" linkTo="/matches?tab=results" linkLabel="View all results">
               {home.recentResults.length ? <div className="match-list">{home.recentResults.map(renderMatch)}</div> : <EmptyMessage>No completed matches are available yet.</EmptyMessage>}
             </HomeSection>
             <HomeSection id="top-teams" title="Top teams" linkTo="/teams" linkLabel="All teams">
