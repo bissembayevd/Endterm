@@ -2,7 +2,9 @@
 
 Учебный проект — портал о Counter-Strike 2. Новости, команды, игроки, матчи и турниры.
 
-Планируемый отдельный адрес GitHub Pages для репозитория `Endterm` — `https://<github-owner>.github.io/Endterm/`. Адрес API появится после создания отдельного сервиса Render.
+- **Сайт:** https://bissembayevd.github.io/Endterm/
+- **API:** https://cs2-arena-endterm-api.onrender.com (документация: [/docs](https://cs2-arena-endterm-api.onrender.com/docs))
+- **Репозиторий:** https://github.com/bissembayevd/Endterm
 
 Frontend: React, Vite, React Router, JavaScript и CSS.
 Backend: Python, FastAPI, SQLAlchemy и PostgreSQL для локального запуска.
@@ -143,33 +145,42 @@ npm run build
 
 Из папки `backend` выполните `.venv/Scripts/python.exe -m pytest -q` (pytest ставится отдельно: `.venv/Scripts/python.exe -m pip install pytest`) или `.venv/Scripts/python.exe -m unittest discover -s tests`.
 
+## Deployment
+
+| Часть | Где работает | Как обновляется |
+|---|---|---|
+| Фронтенд (React + Vite, PWA) | GitHub Pages: https://bissembayevd.github.io/Endterm/ | Вручную: Actions → **Deploy Endterm frontend to GitHub Pages** → Run workflow. Сборка берёт `VITE_*` из GitHub Variables. |
+| API (FastAPI) | Render, бесплатный веб-сервис: https://cs2-arena-endterm-api.onrender.com | Вручную: **Manual Deploy** в Render. При старте `alembic upgrade head` применяет новые миграции. |
+| База данных (PostgreSQL) | Render, бесплатная база | Схема — миграции Alembic, данные — один раз через `scripts/cloud_import.py`. Внешний доступ закрыт. |
+| Авторизация | Firebase Authentication (Email/Password), проект `cs2-arena` | Домен `bissembayevd.github.io` добавлен в Authorized domains. API проверяет ID-токены по `FIREBASE_PROJECT_ID`. |
+
+Ограничения бесплатного плана Render:
+
+- **Сон после ~15 минут без запросов.** Первый запрос после сна выполняется около минуты, пока сервис просыпается. Перед демонстрацией откройте сайт или `/api/health` заранее.
+- **Бесплатная PostgreSQL удаляется через 30 дней после создания** (точная дата на странице базы). После этого создайте новую базу через Blueprint, дождитесь первого запуска API и повторите импорт данных (шаг 4 ниже).
+
 ## Отдельная публикация Endterm
 
-1. **GitHub.** Создайте отдельный репозиторий `Endterm` и привяжите к нему локальный проект. В **Settings → Pages** выберите **GitHub Actions**. После загрузки кода запуск workflow **Deploy Endterm frontend to GitHub Pages** выполняется вручную. Workflow берёт путь сайта из Pages, включая `/` для корневого сайта. Для репозитория `Endterm` используйте origin `https://<github-owner>.github.io` в CORS, без `/Endterm/` и завершающего слеша.
-2. **Firebase Console.** В отдельном облачном проекте включите Email/Password, настройте политику пароля из раздела «Вход и профиль» и зарегистрируйте Web app. В **Authentication → Settings → Authorized domains** добавьте hostname GitHub Pages, например `<github-owner>.github.io`, без протокола и пути. В GitHub задайте переменные `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` и `VITE_FIREBASE_APP_ID` по конфигурации этого Web app. Это публичные параметры. JSON сервисного аккаунта на фронтенд не передаётся.
+1. **GitHub.** Создайте отдельный репозиторий `Endterm` и привяжите к нему локальный проект. В **Settings → Pages** выберите **GitHub Actions**. После загрузки кода запуск workflow **Deploy Endterm frontend to GitHub Pages** выполняется вручную. Workflow берёт путь сайта из Pages, включая `/` для корневого сайта. Для репозитория `Endterm` используйте origin `https://bissembayevd.github.io` в CORS, без `/Endterm/` и завершающего слеша.
+2. **Firebase Console.** В отдельном облачном проекте включите Email/Password, настройте политику пароля из раздела «Вход и профиль» и зарегистрируйте Web app. В **Authentication → Settings → Authorized domains** добавьте hostname GitHub Pages, например `bissembayevd.github.io`, без протокола и пути. В GitHub задайте переменные `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` и `VITE_FIREBASE_APP_ID` по конфигурации этого Web app. Это публичные параметры. JSON сервисного аккаунта на фронтенд не передаётся.
 3. **Render (бесплатный план).** В Render нажмите **New → Blueprint** и выберите репозиторий Endterm. Файл [`render.yaml`](render.yaml) создаст два ресурса в регионе Frankfurt:
    - бесплатную PostgreSQL `cs2-arena-endterm-db`; `DATABASE_URL` подставляется в сервис автоматически;
    - бесплатный веб-сервис `cs2-arena-endterm-api`. На бесплатном плане нет pre-deploy команды, поэтому миграции выполняются в `startCommand`: `python -m alembic upgrade head && python -m uvicorn ...`. Повторный запуск безопасен, Alembic применяет только новые миграции.
 
-   При создании Blueprint Render попросит значения `CORS_ORIGINS` (`https://<github-owner>.github.io`, без пути и слеша) и `FIREBASE_PROJECT_ID`. Серверный JSON Firebase не нужен: бэкенд только проверяет ID-токены, для этого достаточно ID проекта. Автодеплой выключен, новые версии запускаются кнопкой **Manual Deploy**.
+   При создании Blueprint Render попросит значения `CORS_ORIGINS` (`https://bissembayevd.github.io`, без пути и слеша) и `FIREBASE_PROJECT_ID`. Серверный JSON Firebase не нужен: бэкенд только проверяет ID-токены, для этого достаточно ID проекта. Автодеплой выключен, новые версии запускаются кнопкой **Manual Deploy**.
 
    Ограничения бесплатного плана: сервис засыпает после ~15 минут без запросов, первый запрос после сна идёт около минуты. Бесплатная PostgreSQL удаляется через 30 дней после создания (срок указан на странице базы). Поэтому создавайте её ближе к защите.
-4. **Импорт данных.** Первый запуск сервиса применяет миграции к пустой базе. Данные загрузите один раз из локальной папки `backend`, где лежит исходная `arena.db`. По умолчанию внешний доступ к базе закрыт (`ipAllowList: []`). Временно добавьте свой IP в **Database → Networking → Access Control** и скопируйте **External Database URL**.
+4. **Импорт данных.** Первый запуск сервиса применяет миграции к пустой базе. Данные загружаются один раз из локального файла `backend/arena.db` (в git его нет, он хранится только у автора проекта). По умолчанию внешний доступ к базе закрыт (`ipAllowList: []`). Временно добавьте свой IP в **Database → Networking → Access Control** и скопируйте **External Database URL**.
+
+Импорт выполняет [`scripts/cloud_import.py`](scripts/cloud_import.py). Команды подходят для Windows PowerShell 5.1 и PowerShell 7 (`Read-Host -MaskInput` есть только в PowerShell 7). Запускайте из корня проекта в отдельном окне PowerShell:
 
 ```powershell
-$env:DATABASE_URL = Read-Host -MaskInput 'External Database URL облачной PostgreSQL'
-$env:PGSSLMODE = 'require'
-try {
-    .venv/Scripts/python.exe -m alembic current
-    if ($LASTEXITCODE -ne 0) { throw 'Не удалось проверить ревизию Alembic' }
-    .venv/Scripts/python.exe -m app.import_sqlite
-    if ($LASTEXITCODE -ne 0) { throw 'Импорт прерван' }
-    .venv/Scripts/python.exe -m app.import_sqlite --verify-only
-    if ($LASTEXITCODE -ne 0) { throw 'Сверка не прошла' }
-} finally {
-    Remove-Item Env:DATABASE_URL,Env:PGSSLMODE -ErrorAction SilentlyContinue
-}
+$env:RENDER_DB_URL = Read-Host 'External Database URL'
+backend/.venv/Scripts/python.exe -I scripts/cloud_import.py
+Remove-Item Env:RENDER_DB_URL
 ```
+
+Скрипт берёт URL из `RENDER_DB_URL` (если переменная не задана, спрашивает его скрытым вводом), передаёт его только дочерним процессам и нигде не печатает и не сохраняет. Он проверяет, что вставлен ровно один адрес `postgres://…`, затем по шагам: ревизия Alembic → импорт из `backend/arena.db` → сверка каждой записи и поля → подсчёт строк. При первой ошибке следующие шаги не выполняются. Введённый в `Read-Host` URL виден на экране, поэтому после импорта закройте окно PowerShell.
 
 Ожидаются 153 игрока, 24 команды, 30 новостей, 40 матчей и 12 турниров. Если база уже содержит данные каталога, скрипт прервёт импорт. Исходную SQLite, `.env.pgpass`, серверный JSON и строки подключения с паролем не добавляйте в репозиторий. После сверки закройте внешний доступ к базе, если он больше не нужен.
 
