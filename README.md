@@ -42,13 +42,20 @@
 
 ## Локальный запуск
 
-Нужны Node.js 22.12+, Python 3.12+ и PostgreSQL с пустой базой `cs2_arena_endterm`.
+Нужны Node.js 22.12+ и Python 3.12+.
 
-**Бэкенд** (из папки `backend`):
+**Бэкенд, быстрый вариант без PostgreSQL** (из папки `backend`). Без `DATABASE_URL` FastAPI создаёт SQLite-файл `backend/arena.db` и заполняет его из `app/seed_data.json`:
 
 ```powershell
 py -3 -m venv .venv
 .venv/Scripts/python.exe -m pip install -r requirements.txt
+$env:FIREBASE_PROJECT_ID = 'cs2-arena'
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**Бэкенд с PostgreSQL** (как на Render). Нужны пустая база `cs2_arena_endterm` и `.venv` из предыдущего шага. Импорт берёт данные из `backend/arena.db`, которого нет в git:
+
+```powershell
 $env:DATABASE_URL = 'postgresql+psycopg://cs2_arena_app@127.0.0.1:5432/cs2_arena_endterm'
 $env:PGPASSWORD = Read-Host 'Пароль базы'
 $env:FIREBASE_PROJECT_ID = 'cs2-arena'
@@ -61,11 +68,24 @@ $env:FIREBASE_PROJECT_ID = 'cs2-arena'
 
 ```powershell
 npm ci
-$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
 npm run dev
 ```
 
-Все переменные окружения описаны в [`.env.example`](.env.example).
+Сайт откроется на http://localhost:5173/Endterm/.
+
+## Переменные окружения
+
+| Переменная | Где | Назначение |
+|---|---|---|
+| `VITE_API_BASE_URL` | фронтенд | Адрес API без `/api` |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | фронтенд | Публичная конфигурация Firebase Web app |
+| `VITE_BASE_PATH` | фронтенд | Путь сайта, по умолчанию `/Endterm/` |
+| `DATABASE_URL` | бэкенд | PostgreSQL; если не задан — локальная SQLite |
+| `FIREBASE_PROJECT_ID` | бэкенд | Проект Firebase для проверки ID-токенов |
+| `CORS_ORIGINS` | бэкенд | Разрешённые адреса фронтенда через запятую |
+| `APP_ENV` | бэкенд | `production` на Render: требует PostgreSQL, явный CORS и облачный Firebase |
+
+Примеры — в [`.env.example`](.env.example). Секреты (пароли, строки подключения) в репозиторий не добавляются.
 
 ## Проверка
 
@@ -75,13 +95,23 @@ npm test
 npm run build
 ```
 
-Бэкенд: `backend/.venv/Scripts/python.exe -m pytest -q` (pytest ставится отдельно).
+`npm test` сам поднимает временный FastAPI на SQLite, поэтому нужен готовый `backend/.venv`.
+
+Бэкенд:
+
+```powershell
+cd backend
+.venv/Scripts/python.exe -m pip install pytest
+.venv/Scripts/python.exe -m pytest -q
+```
 
 ## API (основное)
 
 | Маршрут | Назначение |
 |---|---|
+| `GET /api/health` | Проверка доступности |
 | `GET /api/players/directory` | Каталог игроков: `q`, `country`, `team`, `role`, `status`, `age`, `sort`, `page`, `pageSize` |
+| `GET /api/players/directory/options` | Значения для фильтров (`?status=free-agent` — только страны и роли свободных игроков) |
 | `GET /api/teams/directory`, `/api/matches/directory`, `/api/tournaments/directory` | Те же каталоги для команд, матчей, турниров |
 | `GET /api/me` | Данные пользователя из Firebase-токена |
 | `/api/rosters`, `/api/rosters/{id}`, `/api/rosters/{id}/members` | CRUD составов и участников (нужен `Authorization: Bearer <token>`) |
