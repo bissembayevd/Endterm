@@ -16,10 +16,11 @@ export default function Offline({ onRetry }) {
 
   return <section className="directory-state offline-screen" role="alert" aria-labelledby="offline-title">
     <WifiOff size={32} aria-hidden="true" />
-    <h2 id="offline-title">{online ? 'Connection restored' : 'You’re offline'}</h2>
+    {/* navigator.onLine can be true while the server is unreachable, so the online text stays neutral. */}
+    <h2 id="offline-title">{online ? 'This page isn’t available right now' : 'You’re offline'}</h2>
     <p>
       {online
-        ? 'You are back online. Try again to load the latest data.'
+        ? 'The server can’t be reached and this page isn’t saved on this device yet. Try again in a moment.'
         : 'This data isn’t saved on this device yet. Pages you opened before — the home page, player directory, player and team profiles — still work offline.'}
     </p>
     <div className="player-form-actions">
