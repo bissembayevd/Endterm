@@ -27,8 +27,10 @@ self.addEventListener('activate', (event) => {
 function publicApi(url) {
   if (url.origin !== apiRoot.origin || !url.pathname.startsWith(apiRoot.pathname)) return false;
   const path = url.pathname.slice(apiRoot.pathname.length);
-  return path === 'players' || path === 'players/directory/options' ||
-    /^(players|teams)\/[a-zA-Z0-9_-]+$/.test(path);
+  // Public catalogue lists and details (network-first, cached copy when offline).
+  // Private endpoints (/me, /rosters) are never matched and never cached.
+  return ['players', 'teams', 'news', 'matches', 'tournaments', 'players/directory/options'].includes(path) ||
+    /^(players|teams|news|matches|tournaments)\/[a-zA-Z0-9_-]+$/.test(path);
 }
 
 function canStore(response, contentType) {
