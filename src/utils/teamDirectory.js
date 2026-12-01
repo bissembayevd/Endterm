@@ -1,3 +1,5 @@
+import { paginate } from './pagination.js';
+
 export const TEAMS_PER_PAGE = 10;
 
 export function getTeamCountries(teams) {
@@ -12,10 +14,7 @@ export function selectTeams(teams, { search = '', country = '', sort = 'ranking'
     if (sort === 'name-desc') return b.name.localeCompare(a.name) || a.id.localeCompare(b.id);
     return a.ranking - b.ranking || a.id.localeCompare(b.id);
   });
-  const pageCount = Math.max(1, Math.ceil(filtered.length / TEAMS_PER_PAGE));
-  const currentPage = Math.min(Math.max(1, page), pageCount);
-  const start = (currentPage - 1) * TEAMS_PER_PAGE;
-  return { items: filtered.slice(start, start + TEAMS_PER_PAGE), total: filtered.length, pageCount, page: currentPage, start };
+  return paginate(filtered, page, TEAMS_PER_PAGE);
 }
 
 export function getTeamRoster(team, players) {

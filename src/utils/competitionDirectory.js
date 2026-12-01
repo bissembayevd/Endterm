@@ -1,9 +1,4 @@
-export function paginate(items, page, pageSize) {
-  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
-  const currentPage = Math.max(1, Math.min(page, pageCount));
-  const start = (currentPage - 1) * pageSize;
-  return { items: items.slice(start, start + pageSize), total: items.length, page: currentPage, pageCount, start };
-}
+import { paginate } from './pagination.js';
 
 export function selectMatches(matches, { tab = 'upcoming', tournament = '', sort = 'date-asc', page = 1 } = {}) {
   const filtered = matches.filter((match) => match.status === (tab === 'results' ? 'completed' : 'upcoming') && (!tournament || match.tournamentId === tournament));
