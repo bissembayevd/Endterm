@@ -99,6 +99,20 @@ class DirectoryTests(unittest.TestCase):
         dates = [item['startDate'] for item in self.collect('/tournaments/directory', sort='date-desc')['items']]
         self.assertEqual(dates, sorted(dates, reverse=True))
 
+    # Players
+
+    def test_player_options_can_be_limited_to_free_agents(self):
+        players = self.get('/players')
+        free = [player for player in players if player['status'] == 'free-agent']
+        options = self.get('/players/directory/options', status='free-agent')
+        self.assertEqual(options['countries'], sorted({player['nationality'] for player in free}))
+        self.assertEqual(options['roles'], sorted({player['role'] for player in free}))
+        everyone = self.get('/players/directory/options')
+        self.assertEqual(everyone['countries'], sorted({player['nationality'] for player in players}))
+        for country in options['countries']:
+            self.assertGreater(self.get('/players/directory', status='free-agent', country=country)['total'], 0)
+        self.assertEqual(self.client.get('/api/players/directory/options', params={'status': 'retired'}).status_code, 422)
+
     def test_directory_routes_do_not_shadow_detail_routes(self):
         team = self.collect('/teams/directory')['items'][0]
         self.assertEqual(self.get('/teams/' + team['id'])['id'], team['id'])

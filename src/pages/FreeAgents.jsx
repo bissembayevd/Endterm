@@ -12,6 +12,8 @@ import '../styles/players.css';
 
 const PAGE_SIZE = 10;
 const initialControls = { search: '', country: '', role: '', sort: 'rating-desc', page: 1 };
+// Only countries and roles that actually have free agents (computed on the server).
+const loadFreeAgentOptions = (options) => getPlayerDirectoryOptions(options, 'free-agent');
 const SORTS = [['rating-desc', 'Rating (highest first)'], ['rating-asc', 'Rating (lowest first)'], ['nickname-asc', 'Nickname (A–Z)']];
 
 // Search, filters and pagination run on the server (/players/directory?status=free-agent),
@@ -23,7 +25,7 @@ function freeAgentQuery({ search, country, role, sort, page }) {
 }
 
 export default function FreeAgents() {
-  const options = useApiResource(getPlayerDirectoryOptions);
+  const options = useApiResource(loadFreeAgentOptions);
   const [searchInput, setSearchInput] = useState('');
   const [controls, setControls] = useState(initialControls);
 

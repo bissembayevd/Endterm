@@ -147,8 +147,14 @@ function getById(collection, id, options) {
 
 /** @type {(options?: RequestOptions) => Promise<Player[]>} */
 export const getPlayers = (options) => request('/players', options);
-/** @type {(options?: RequestOptions) => Promise<PlayerDirectoryOptions>} */
-export const getPlayerDirectoryOptions = (options) => request('/players/directory/options', options);
+/**
+ * Values for the filter selects. Pass status ('active' | 'free-agent') to list only countries and roles
+ * that have players with that status.
+ * @type {(options?: RequestOptions, status?: string) => Promise<PlayerDirectoryOptions>}
+ */
+export const getPlayerDirectoryOptions = (options, status = '') => request(
+  '/players/directory/options' + (status ? '?status=' + encodeURIComponent(status) : ''), options,
+);
 /**
  * Server-side search, 5 filters, sorting and pagination.
  * Query params: q, country, team, role, status, age, sort, page, pageSize.

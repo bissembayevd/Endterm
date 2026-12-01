@@ -40,9 +40,16 @@ def players(db: Session = Depends(get_db)):
 
 
 @router.get('/players/directory/options', response_model=schemas.PlayerDirectoryOptions)
-def player_directory_options(db: Session = Depends(get_db)):
-    countries = db.scalars(select(models.Player.nationality).distinct().order_by(models.Player.nationality)).all()
-    roles = db.scalars(select(models.Player.role).distinct().order_by(models.Player.role)).all()
+def player_directory_options(
+    db: Session = Depends(get_db),
+    status: Literal['', 'active', 'free-agent'] = '',
+):
+    # With status, only countries and roles that have players with that status are listed
+    # (the Free agents page must not offer a country that would always return 0 results).
+    player = models.Player
+    conditions = [player.status == status] if status else []
+    countries = db.scalars(select(player.nationality).where(*conditions).distinct().order_by(player.nationality)).all()
+    roles = db.scalars(select(player.role).where(*conditions).distinct().order_by(player.role)).all()
     teams = db.execute(select(models.Team.id, models.Team.name).order_by(models.Team.name)).mappings().all()
     return {'countries': countries, 'roles': roles, 'teams': teams}
 
