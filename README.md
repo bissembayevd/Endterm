@@ -86,7 +86,8 @@ $env:GOOGLE_APPLICATION_CREDENTIALS = 'C:/path/outside/Endterm/firebase-admin.js
 | `DATABASE_URL` | Подключение SQLAlchemy к PostgreSQL. |
 | `PGPASSWORD` или `PGPASSFILE` | Пароль PostgreSQL в окружении процесса или путь к локальному файлу паролей. |
 | `CORS_ORIGINS` | Разрешённые адреса фронтенда через запятую. Для Vite dev по умолчанию разрешён порт 5173. |
-| `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS` | Проект Firebase и путь к серверному JSON для локальных ADC. |
+| `FIREBASE_PROJECT_ID` | Проект Firebase. Для проверки ID-токенов достаточно его, JSON сервисного аккаунта не нужен. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Необязательно. Путь к серверному JSON, если понадобятся другие операции Firebase Admin. На Render не задаётся. |
 | `VITE_FIREBASE_AUTH_EMULATOR_URL`, `FIREBASE_AUTH_EMULATOR_HOST` | Опциональные адреса локального Auth Emulator для проекта с префиксом `demo-`. Первый адрес с `http://`, второй без схемы. |
 
 Пример находится в [`.env.example`](.env.example). Серверный JSON храните за пределами проекта.
@@ -141,8 +142,14 @@ npm run build
 
 1. **GitHub.** Создайте отдельный репозиторий `Endterm` и привяжите к нему локальный проект. В **Settings → Pages** выберите **GitHub Actions**. После загрузки кода запуск workflow **Deploy Endterm frontend to GitHub Pages** выполняется вручную. Workflow берёт путь сайта из Pages, включая `/` для корневого сайта. Для репозитория `Endterm` используйте origin `https://<github-owner>.github.io` в CORS, без `/Endterm/` и завершающего слеша.
 2. **Firebase Console.** В отдельном облачном проекте включите Email/Password, настройте политику пароля из раздела «Вход и профиль» и зарегистрируйте Web app. В **Authentication → Settings → Authorized domains** добавьте hostname GitHub Pages, например `<github-owner>.github.io`, без протокола и пути. В GitHub задайте переменные `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` и `VITE_FIREBASE_APP_ID` по конфигурации этого Web app. Это публичные параметры. JSON сервисного аккаунта на фронтенд не передаётся.
-3. **Render.** Создайте пустую Render PostgreSQL в регионе сервиса и новый Blueprint из репозитория Endterm. Шаблон создаёт отдельный сервис `cs2-arena-endterm-api` на платном плане Starter, поскольку использует pre-deploy команду `python -m alembic upgrade head`. Автодеплой выключен. В настройках сервиса задайте `DATABASE_URL` из **Internal Database URL**, `CORS_ORIGINS` и `FIREBASE_PROJECT_ID`. Загрузите серверный JSON Firebase в **Environment → Secret Files** с именем `firebase-admin.json`. FastAPI получает путь `/etc/secrets/firebase-admin.json` через `GOOGLE_APPLICATION_CREDENTIALS`.
-4. **Импорт.** Первый pre-deploy применяет Alembic к пустой облачной базе. Импорт запускайте один раз из локальной папки `backend`, где лежит исходная `arena.db`. Для этого временно разрешите подключение со своего IP и используйте **External Database URL**, который указывает на ту же облачную базу.
+3. **Render (бесплатный план).** В Render нажмите **New → Blueprint** и выберите репозиторий Endterm. Файл [`render.yaml`](render.yaml) создаст два ресурса в регионе Frankfurt:
+   - бесплатную PostgreSQL `cs2-arena-endterm-db`; `DATABASE_URL` подставляется в сервис автоматически;
+   - бесплатный веб-сервис `cs2-arena-endterm-api`. На бесплатном плане нет pre-deploy команды, поэтому миграции выполняются в `startCommand`: `python -m alembic upgrade head && python -m uvicorn ...`. Повторный запуск безопасен, Alembic применяет только новые миграции.
+
+   При создании Blueprint Render попросит значения `CORS_ORIGINS` (`https://<github-owner>.github.io`, без пути и слеша) и `FIREBASE_PROJECT_ID`. Серверный JSON Firebase не нужен: бэкенд только проверяет ID-токены, для этого достаточно ID проекта. Автодеплой выключен, новые версии запускаются кнопкой **Manual Deploy**.
+
+   Ограничения бесплатного плана: сервис засыпает после ~15 минут без запросов, первый запрос после сна идёт около минуты. Бесплатная PostgreSQL удаляется через 30 дней после создания (срок указан на странице базы). Поэтому создавайте её ближе к защите.
+4. **Импорт данных.** Первый запуск сервиса применяет миграции к пустой базе. Данные загрузите один раз из локальной папки `backend`, где лежит исходная `arena.db`. По умолчанию внешний доступ к базе закрыт (`ipAllowList: []`). Временно добавьте свой IP в **Database → Networking → Access Control** и скопируйте **External Database URL**.
 
 ```powershell
 $env:DATABASE_URL = Read-Host -MaskInput 'External Database URL облачной PostgreSQL'

@@ -1,13 +1,18 @@
+# Render Blueprint for the CS2 ARENA API on the free plan.
+# - Free web service: no preDeployCommand, so Alembic migrations run in startCommand before Uvicorn.
+#   `alembic upgrade head` is idempotent: it only applies migrations that are not in the database yet.
+# - Free PostgreSQL: DATABASE_URL is wired from the database below (internal connection string).
+# - Firebase Admin only verifies ID tokens (it needs FIREBASE_PROJECT_ID, not a service-account JSON).
 services:
   - type: web
     name: cs2-arena-endterm-api
     runtime: python
-    plan: starter
+    plan: free
+    region: frankfurt
     autoDeployTrigger: 'off'
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    preDeployCommand: python -m alembic upgrade head
-    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    startCommand: python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
     envVars:
       - key: APP_ENV
@@ -15,10 +20,19 @@ services:
       - key: PYTHON_VERSION
         value: 3.13.5
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: cs2-arena-endterm-db
+          property: connectionString
       - key: CORS_ORIGINS
         sync: false
       - key: FIREBASE_PROJECT_ID
         sync: false
-      - key: GOOGLE_APPLICATION_CREDENTIALS
-        value: /etc/secrets/firebase-admin.json
+
+databases:
+  - name: cs2-arena-endterm-db
+    plan: free
+    region: frankfurt
+    databaseName: cs2_arena_endterm
+    user: cs2_arena_app
+    # No external connections by default. Allow your IP temporarily in the dashboard for the one-time import.
+    ipAllowList: []
