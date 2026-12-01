@@ -7,3 +7,7 @@
 .account-details dt { color: var(--muted); font-size: 13px; }
 .account-details dd { margin: 5px 0 0; overflow-wrap: anywhere; }
 .account-panel .button:disabled { opacity: .55; cursor: default; }
+.account-section-title { font-size: 20px; margin: 0 0 18px; }
+.account-activity { margin-top: 24px; }
+.account-activity .roster-list { margin-top: 20px; }
+.account-activity > .text-link { margin-top: 12px; }
