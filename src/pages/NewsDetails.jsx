@@ -21,11 +21,18 @@ function Article({ newsId }) {
   return <div className="news-details-page">
     <Link className="back-link" to="/">← Back to home</Link>
     {status === 'loading' && <RequestState title="Loading article…" />}
-    {status === 'error' && <RequestState error title={missing ? 'Article not found' : 'Unable to load article'} message={error?.message} onRetry={missing ? undefined : retry} />}
+    {status === 'error' && <RequestState error failure={error} title={missing ? 'Article not found' : 'Unable to load article'}
+      message={error?.message} onRetry={missing ? undefined : retry} />}
     {status === 'success' && <article>
-      <header><div className="news-meta"><span className="category-label">{article.category}</span><DateLabel value={article.publishedAt} /></div><h1>{withoutEditionMarker(article.title)}</h1>{summary && <p className="article-summary">{summary}</p>}</header>
+      <header>
+        <div className="news-meta"><span className="category-label">{article.category}</span><DateLabel value={article.publishedAt} /></div>
+        <h1>{withoutEditionMarker(article.title)}</h1>
+        {summary && <p className="article-summary">{summary}</p>}
+      </header>
       <NewsImage article={article} className="article-image" loading="eager" />
-      <div className="article-content">{articleParagraphs(article.content).map((paragraph, index) => <p key={`${article.id}-${index}`}>{paragraph}</p>)}</div>
+      <div className="article-content">
+        {articleParagraphs(article.content).map((paragraph, index) => <p key={`${article.id}-${index}`}>{paragraph}</p>)}
+      </div>
       {article.relatedTeamId && <Link className="text-link" to={`/teams/${article.relatedTeamId}`}>View related team →</Link>}
     </article>}
   </div>;

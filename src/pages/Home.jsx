@@ -7,6 +7,7 @@ import HomeSection from '../components/HomeSection';
 import NewsCard from '../components/NewsCard';
 import MatchCard from '../components/MatchCard';
 import TeamCard from '../components/TeamCard';
+import RequestState from '../components/RequestState';
 import '../styles/home.css';
 
 function EmptyMessage({ children }) {
@@ -24,18 +25,30 @@ export default function Home() {
   // useApiResource handles cancellation, stale responses and retries (same as other pages).
   const { status, data, error, retry } = useApiResource(loadHome);
   const home = useMemo(() => (data ? selectHomeData(data) : null), [data]);
-  const request = { status, error: error?.message || 'Please try again.' };
   const renderMatch = (match) => (
-    <MatchCard key={match.id} match={match} team1={home.teamsById.get(match.team1Id)} team2={home.teamsById.get(match.team2Id)} tournament={home.tournamentsById.get(match.tournamentId)} />
+    <MatchCard key={match.id} match={match} team1={home.teamsById.get(match.team1Id)} team2={home.teamsById.get(match.team2Id)}
+      tournament={home.tournamentsById.get(match.tournamentId)} />
   );
 
   return (
     <div className="home-page">
-      <header className="home-intro"><div><p className="eyebrow">THE COUNTER-STRIKE HUB</p><h1>Inside the arena.</h1></div><p>News. Competition. Community.</p></header>
-      
+      <header className="home-intro">
+        <div><p className="eyebrow">THE COUNTER-STRIKE HUB</p><h1>Inside the arena.</h1></div>
+        <p>News. Competition. Community.</p>
+      </header>
 
-      {request.status === 'loading' && <div className="home-feedback" role="status"><span className="eyebrow">CS2 ARENA</span><h2>Loading the arena…</h2><p>Getting news, matches, and teams.</p></div>}
-      {request.status === 'error' && <div className="home-feedback" role="alert"><h2>Unable to load the homepage</h2><p>{request.error}</p><button type="button" className="button home-retry" onClick={retry}><RefreshCw size={16} aria-hidden="true" /> Try again</button></div>}
+      {status === 'loading' && <div className="home-feedback" role="status">
+        <span className="eyebrow">CS2 ARENA</span>
+        <h2>Loading the arena…</h2>
+        <p>Getting news, matches, and teams.</p>
+      </div>}
+      {status === 'error' && (error?.code === 'OFFLINE' ? <RequestState error failure={error} onRetry={retry} /> : (
+        <div className="home-feedback" role="alert">
+          <h2>Unable to load the homepage</h2>
+          <p>{error?.message || 'Please try again.'}</p>
+          <button type="button" className="button home-retry" onClick={retry}><RefreshCw size={16} aria-hidden="true" /> Try again</button>
+        </div>
+      ))}
 
       {home && (
         <div className="home-columns">

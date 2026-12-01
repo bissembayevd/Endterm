@@ -30,17 +30,31 @@ function TeamProfile({ teamId }) {
     <div className="team-details-page">
       <Link className="back-link" to="/teams">← All teams</Link>
       {status === 'loading' && <RequestState title="Loading team…" message="Getting the team profile and complete roster." />}
-      {status === 'error' && <RequestState error title={missing ? 'Team not found' : 'Unable to load team'} message={missing ? 'This team ID is not in the directory. Choose a team from the directory.' : error?.message || 'Please try again.'} onRetry={missing ? undefined : retry} />}
+      {status === 'error' && <RequestState error failure={error} title={missing ? 'Team not found' : 'Unable to load team'}
+        message={missing ? 'This team ID is not in the directory. Choose a team from the directory.' : error?.message || 'Please try again.'}
+        onRetry={missing ? undefined : retry} />}
       {status === 'success' && <>
         <header className="team-profile-header">
           <TeamLogo className="team-profile-logo" team={data.team} loading="eager" />
-          <div><p className="eyebrow">TEAM PROFILE</p><h1>{data.team.name}</h1><p className="team-profile-country">{data.team.country}</p></div>
+          <div>
+            <p className="eyebrow">TEAM PROFILE</p>
+            <h1>{data.team.name}</h1>
+            <p className="team-profile-country">{data.team.country}</p>
+          </div>
           <div className="team-profile-ranking"><span>Ranking</span><strong>#{data.team.ranking}</strong></div>
         </header>
-        
-        {overview && <section className="team-description" aria-labelledby="team-overview"><h2 id="team-overview">Team overview</h2><p>{overview}</p></section>}
-        <section aria-labelledby="team-roster"><div className="roster-section-heading"><h2 id="team-roster">Player roster</h2><span>{roster.length} {roster.length === 1 ? 'player' : 'players'}</span></div>
-          {roster.length ? <ul className="team-roster">{roster.map((player) => <RosterPlayerCard key={player.id} player={player} />)}</ul> : <RequestState title="No players on this roster" message="No players are currently assigned to this team." />}
+        {overview && <section className="team-description" aria-labelledby="team-overview">
+          <h2 id="team-overview">Team overview</h2>
+          <p>{overview}</p>
+        </section>}
+        <section aria-labelledby="team-roster">
+          <div className="roster-section-heading">
+            <h2 id="team-roster">Player roster</h2>
+            <span>{roster.length} {roster.length === 1 ? 'player' : 'players'}</span>
+          </div>
+          {roster.length
+            ? <ul className="team-roster">{roster.map((player) => <RosterPlayerCard key={player.id} player={player} />)}</ul>
+            : <RequestState title="No players on this roster" message="No players are currently assigned to this team." />}
         </section>
       </>}
     </div>
