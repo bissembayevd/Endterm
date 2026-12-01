@@ -11,6 +11,7 @@ Backend: Python, FastAPI, SQLAlchemy и PostgreSQL для локального �
 
 - Home, About и собственная страница 404. Публичные страницы команд, игроков, матчей, турниров и новостей.
 - Каталог Players с серверным поиском, пятью фильтрами, сортировкой и пагинацией. Настройки сохраняются в URL. Карточка игрока и список Free Agents.
+- Teams, Matches и Tournaments тоже фильтруются, сортируются и листаются на сервере; фильтры хранятся в URL.
 - Signup и Login через Firebase, восстановление сессии и выход. Profile, My Rosters и Dashboard доступны после входа. Каждый состав принадлежит одному аккаунту и вмещает до пяти игроков.
 - Устанавливаемая PWA с офлайн-доступом к ранее открытым страницам (главная, каталог, карточки игроков, команд, матчей и турниров), отдельной офлайн-страницей `/offline` и индикатором Offline.
 - Бизнес-операция: добавление игрока в свой состав (не больше 5 игроков, без повторов). Логика составов вынесена в `services/rosters.js` и хуки `useRosters` / `useRoster`.
@@ -100,8 +101,12 @@ $env:GOOGLE_APPLICATION_CREDENTIALS = 'C:/path/outside/Endterm/firebase-admin.js
 |---|---|
 | `GET /api/health` | Проверка доступности API. |
 | `GET /api/players/directory` | Поиск и фильтрация всего каталога. Параметры `q`, `country`, `team`, `role`, `status`, `age`, `sort`, `page`, `pageSize`. Ответ содержит `items`, `total`, `page` и `pageSize`. |
-| `GET /api/players/directory/options` | Опции фильтров из каталога. |
-| `GET /api/players/{id}` | Карточка игрока. `GET /api/players` возвращает массив для Free Agents и страниц команд. Публичный каталог доступен только для чтения. |
+| `GET /api/players/directory/options` | Опции фильтров из каталога. С `?status=free-agent` — только страны и роли, где есть свободные игроки. |
+| `GET /api/players/{id}` | Карточка игрока. `GET /api/players` возвращает полный массив. Публичный каталог доступен только для чтения. |
+| `GET /api/teams/directory` | Команды постранично. Параметры `q`, `country`, `sort` (`ranking`, `name-asc`, `name-desc`), `page`, `pageSize`. `GET /api/teams/directory/options` — список стран. |
+| `GET /api/matches/directory` | Матчи постранично. Параметры `status` (`upcoming`, `completed`), `tournament`, `team`, `sort` (`date-asc`, `date-desc`), `page`, `pageSize`. |
+| `GET /api/tournaments/directory` | Турниры постранично. Параметры `status`, `sort` (`date-asc`, `date-desc`, `prize-desc`), `page`, `pageSize`. |
+| `GET /api/teams`, `/api/news`, `/api/matches`, `/api/tournaments` и `/{id}` | Полные списки для главной страницы и справочников, карточки по ID. |
 | `GET /api/me` | UID и email из проверенного Firebase ID-токена. |
 | `GET, POST /api/rosters`; `GET, PATCH, DELETE /api/rosters/{id}` | Список и управление составами текущего пользователя. |
 | `POST /api/rosters/{id}/members`; `DELETE /api/rosters/{id}/members/{playerId}` | Добавление и удаление участника. |
