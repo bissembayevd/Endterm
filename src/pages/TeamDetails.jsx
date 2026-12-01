@@ -1,7 +1,7 @@
 import { teamOverviewText } from '../utils/displayText';
 import { useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getTeamById, getPlayers } from '../services/api';
+import { getTeamById, getPlayerDirectory } from '../services/api';
 import useApiResource from '../hooks/useApiResource';
 import RequestState from '../components/RequestState';
 import TeamLogo from '../components/TeamLogo';
@@ -17,8 +17,10 @@ export default function TeamDetails() {
 
 function TeamProfile({ teamId }) {
   const load = useCallback(async (options) => {
-    const [team, players] = await Promise.all([getTeamById(teamId, options), getPlayers(options)]);
-    return { team, players };
+    // Only this team's players are requested (server-side filter), not the whole player list.
+    const query = new URLSearchParams({ team: teamId, pageSize: '50' }).toString();
+    const [team, roster] = await Promise.all([getTeamById(teamId, options), getPlayerDirectory(query, options)]);
+    return { team, players: roster.items };
   }, [teamId]);
   const { status, data, error, retry } = useApiResource(load);
   const roster = data ? getTeamRoster(data.team, data.players) : [];

@@ -1,5 +1,3 @@
-export const PLAYER_ROLES = ['AWPer', 'Rifler', 'Entry Fragger', 'Support', 'IGL'];
-
 export class ApiError extends Error {
   constructor(message, code, status = 0, details = []) {
     super(message);

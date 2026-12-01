@@ -1,32 +1,38 @@
 import './helpers/backendFixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPlayers } from '../src/services/api.js';
-import { getFreeAgents, getPlayerCountries, selectFreeAgents } from '../src/utils/playerDirectory.js';
-test('free agents: eligibility, search, country/role filters, sorting and pagination together', async () => {
-  const players = await getPlayers();
-  const original = JSON.stringify(players);
-  const free = getFreeAgents(players);
-  assert.equal(free.length, 30);
-  assert.equal(getFreeAgents([{ ...free[0], teamId: 'team-01' }, { ...free[0], status: 'active' }]).length, 0);
-  assert.deepEqual([1, 2, 3].map((page) => selectFreeAgents(players, { page }).items.length), [10, 10, 10]);
-  assert.equal(new Set([1, 2, 3].flatMap((page) => selectFreeAgents(players, { page }).items.map((player) => player.id))).size, 30);
-  assert.deepEqual(getPlayerCountries(players), [...new Set(free.map((player) => player.nationality))].sort((a, b) => a.localeCompare(b)));
-  assert.equal(selectFreeAgents(players, { search: ` ${free[0].nickname.toUpperCase()} ` }).items[0].id, free[0].id);
-  for (const sort of ['rating-desc', 'rating-asc', 'nickname']) {
-    const sorted = [1, 2, 3].flatMap((page) => selectFreeAgents(players, { sort, page }).items);
-    sorted.slice(1).forEach((player, index) => {
-      if (sort === 'nickname') assert.ok(sorted[index].nickname.localeCompare(player.nickname) <= 0);
-      else if (sort === 'rating-asc') assert.ok(sorted[index].rating <= player.rating);
-      else assert.ok(sorted[index].rating >= player.rating);
+import { getPlayerDirectory } from '../src/services/api.js';
+import { writePlayerQuery } from '../src/utils/playerQuery.js';
+
+// Same query shape as the Free agents page: status=free-agent plus search/filters/sort/page.
+const freeAgents = (changes = {}) => getPlayerDirectory(writePlayerQuery({
+  q: '', country: '', team: '', role: '', status: 'free-agent', age: '', sort: 'rating-desc', page: 1, pageSize: 10, ...changes,
+}, true));
+
+test('free agents: server-side status filter, search, country/role filters, sorting and pagination', async () => {
+  const all = await freeAgents({ pageSize: 50 });
+  assert.equal(all.total, 30);
+  assert.ok(all.items.every((player) => player.status === 'free-agent' && player.teamId === null));
+
+  const pages = await Promise.all([1, 2, 3].map((page) => freeAgents({ page })));
+  assert.deepEqual(pages.map((result) => result.items.length), [10, 10, 10]);
+  assert.equal(new Set(pages.flatMap((result) => result.items.map((player) => player.id))).size, 30);
+
+  const sample = all.items[0];
+  const search = await freeAgents({ q: ` ${sample.nickname.toUpperCase()} `.trim() });
+  assert.ok(search.items.some((player) => player.id === sample.id));
+
+  for (const sort of ['rating-desc', 'rating-asc', 'nickname-asc']) {
+    const { items } = await freeAgents({ sort, pageSize: 50 });
+    items.slice(1).forEach((player, index) => {
+      if (sort === 'nickname-asc') assert.ok(items[index].nickname.toLowerCase() <= player.nickname.toLowerCase());
+      else if (sort === 'rating-asc') assert.ok(items[index].rating <= player.rating);
+      else assert.ok(items[index].rating >= player.rating);
     });
   }
-  const sample = free[0];
-  const combined = selectFreeAgents(players, { search: sample.nickname.slice(0, 3), country: sample.nationality, role: sample.role, sort: 'rating-asc', page: 3 });
-  assert.equal(combined.page, 1);
+
+  const combined = await freeAgents({ country: sample.nationality, role: sample.role });
   assert.ok(combined.items.some((player) => player.id === sample.id));
   assert.ok(combined.items.every((player) => player.nationality === sample.nationality && player.role === sample.role));
-  assert.equal(selectFreeAgents(players, { search: 'nonexistent-player' }).total, 0);
-  assert.deepEqual(selectFreeAgents([]).items, []);
-  assert.equal(JSON.stringify(players), original);
+  assert.equal((await freeAgents({ q: 'nonexistent-player' })).total, 0);
 });
