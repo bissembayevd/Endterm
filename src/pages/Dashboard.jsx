@@ -1,24 +1,24 @@
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import PageHeader from '../components/PageHeader';
 import RequestState from '../components/RequestState';
-import useApiResource from '../hooks/useApiResource';
-import { getRosters } from '../services/api';
+import { useRosters } from '../hooks/useRosters';
 import { FILL_CATEGORIES, summarizeRosters } from '../utils/rosterStats';
 import '../styles/rosters.css';
 import '../styles/players.css';
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const load = useCallback(async (options) => getRosters(await user.getIdToken(), options), [user]);
-  const { status, data, error, retry } = useApiResource(load);
+  const { status, rosters, error, retry } = useRosters(user);
+  // Statistics are derived from the loaded rosters and recalculated only when they change.
+  const stats = useMemo(() => (rosters ? summarizeRosters(rosters) : null), [rosters]);
 
   return <div className="rosters-page">
     <PageHeader eyebrow="CS2 ARENA ACCOUNT" title="Dashboard" description="Track the players and available slots across your rosters." />
     {status === 'loading' && <p role="status">Loading your roster statistics…</p>}
-    {status === 'error' && <RequestState error title="Unable to load dashboard" message={error.message} onRetry={retry} />}
-    {status === 'success' && <DashboardSummary stats={summarizeRosters(data)} />}
+    {status === 'error' && <RequestState error failure={error} title="Unable to load dashboard" message={error.message} onRetry={retry} />}
+    {status === 'success' && <DashboardSummary stats={stats} />}
   </div>;
 }
 

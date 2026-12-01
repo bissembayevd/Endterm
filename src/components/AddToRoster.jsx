@@ -1,10 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import useApiResource from '../hooks/useApiResource';
-import { addRosterMember, getRosters } from '../services/api';
+import { useRosters } from '../hooks/useRosters';
+import { rosterAddProblem } from '../services/rosters';
+import { ROSTER_CAPACITY } from '../utils/rosterStats';
 import '../styles/rosters.css';
 
+// Custom business operation: assign a player (primary entity) to one of the user's rosters (secondary entity).
 export default function AddToRoster({ playerId }) {
   const { user } = useAuth();
   return user && <RosterPicker key={user.uid} user={user} playerId={playerId} />;
@@ -20,20 +22,23 @@ function RosterPicker({ user, playerId }) {
 }
 
 function RosterPickerForm({ user, playerId }) {
-  const load = useCallback(async (options) => getRosters(await user.getIdToken(), options), [user]);
-  const { status, data, error, retry } = useApiResource(load);
+  const { status, rosters, error, retry, addPlayer } = useRosters(user);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const available = rosters?.filter((roster) => !rosterAddProblem(roster, playerId)) ?? [];
 
   async function add(event) {
     event.preventDefault();
     const rosterId = new FormData(event.currentTarget).get('roster');
+    if (!rosterId) {
+      setFeedback({ message: 'Choose a roster first.' });
+      return;
+    }
     setSubmitting(true);
     setFeedback(null);
     try {
-      const roster = await addRosterMember(rosterId, playerId, await user.getIdToken());
-      setFeedback({ message: `Added to ${roster.name} (${roster.members.length}/5).`, rosterId });
-      retry();
+      const roster = await addPlayer(rosterId, playerId);
+      setFeedback({ message: `Added to ${roster.name} (${roster.members.length}/${ROSTER_CAPACITY}).`, rosterId });
     } catch (failure) {
       setFeedback({ message: failure.message || 'Unable to add this player.' });
     } finally {
@@ -44,16 +49,23 @@ function RosterPickerForm({ user, playerId }) {
   return <div id="roster-picker" className="roster-picker">
     {status === 'loading' && <p role="status">Loading your rosters…</p>}
     {status === 'error' && <p role="alert">{error.message} <button className="directory-reset" type="button" onClick={retry}>Try again</button></p>}
-    {status === 'success' && (data.length ? <form onSubmit={add}>
-      <fieldset disabled={submitting}>
+    {status === 'success' && (rosters.length ? <form onSubmit={add} noValidate>
+      <fieldset disabled={submitting || available.length === 0}>
         <div className="form-field"><label htmlFor="roster-choice">Choose a roster</label>
-          <select id="roster-choice" name="roster" required defaultValue={data.length === 1 ? data[0].id : ''}>
+          <select id="roster-choice" name="roster" required defaultValue={available.length === 1 ? available[0].id : ''}>
             <option value="" disabled>Select a roster</option>
-            {data.map((roster) => <option key={roster.id} value={roster.id}>{roster.name} ({roster.members.length}/5)</option>)}
+            {rosters.map((roster) => {
+              // Rosters the player cannot join stay visible but disabled, with the reason.
+              const problem = rosterAddProblem(roster, playerId);
+              return <option key={roster.id} value={roster.id} disabled={Boolean(problem)}>
+                {roster.name} ({roster.members.length}/{ROSTER_CAPACITY}){problem ? ` — ${problem}` : ''}
+              </option>;
+            })}
           </select>
         </div>
         <div className="player-form-actions"><button className="button" type="submit">{submitting ? 'Adding…' : 'Add player'}</button></div>
       </fieldset>
+      {available.length === 0 && <p className="account-hint">This player is already on every roster, or your rosters are full.</p>}
     </form> : <Link className="text-link" to="/my-rosters">Create your first roster</Link>)}
     {feedback && <p className={`form-feedback ${feedback.rosterId ? 'form-success' : 'form-error'}`}
       role={feedback.rosterId ? 'status' : 'alert'}>{feedback.message}{feedback.rosterId &&
