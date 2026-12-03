@@ -44,7 +44,6 @@ function AccountProfile({ user }) {
   </section>;
 }
 
-// Personal activity: what this user has built with their private rosters.
 function RosterActivity({ user }) {
   const { status, rosters, error, retry } = useRosters(user);
   const stats = useMemo(() => (rosters ? summarizeRosters(rosters) : null), [rosters]);

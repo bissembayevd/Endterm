@@ -22,7 +22,6 @@ async function loadHome(options) {
 }
 
 export default function Home() {
-  // useApiResource handles cancellation, stale responses and retries (same as other pages).
   const { status, data, error, retry } = useApiResource(loadHome);
   const home = useMemo(() => (data ? selectHomeData(data) : null), [data]);
   const renderMatch = (match) => (

@@ -29,7 +29,6 @@ export default function FreeAgents() {
   const [searchInput, setSearchInput] = useState('');
   const [controls, setControls] = useState(initialControls);
 
-  // Debounce: the search is sent 300 ms after the user stops typing.
   const applySearch = useCallback(() => {
     const value = searchInput.trim();
     setControls((previous) => (previous.search === value ? previous : { ...previous, search: value, page: 1 }));

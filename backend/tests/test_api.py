@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 
 from app.main import create_app
 

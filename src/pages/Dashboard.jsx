@@ -11,7 +11,6 @@ import '../styles/players.css';
 export default function Dashboard() {
   const { user } = useAuth();
   const { status, rosters, error, retry } = useRosters(user);
-  // Statistics are derived from the loaded rosters and recalculated only when they change.
   const stats = useMemo(() => (rosters ? summarizeRosters(rosters) : null), [rosters]);
 
   return <div className="rosters-page">

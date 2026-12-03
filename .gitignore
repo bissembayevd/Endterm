@@ -1,37 +1,34 @@
+# Dependencies and build output
 node_modules/
 dist/
-.idea/
-*.local
-backend/.venv/
-__pycache__/
-*.pyc
-backend/*.db
-backend/*.db-*
-.env
-
-backend/backups/
-*.db.migrations.jsonl
-
-.phase6b-preview/
-
-
 .pnpm-store/
 
+# Editors and local files
+.idea/
+*.local
 
+# Python
 .venv/
+__pycache__/
+*.pyc
 .pytest_cache/
 
-
+# Environment and secrets
+.env
 .env.*
 !.env.example
+firebase-debug.log
+firebase-admin.json
+*-firebase-adminsdk-*.json
 
+# Databases and backups
 *.db
 *.db-*
 *.sqlite
 *.sqlite3
-firebase-debug.log
-firebase-admin.json
-*-firebase-adminsdk-*.json
+*.db.migrations.jsonl
+backend/backups/
+.phase6b-preview/
 
 # Local research artifacts (kept on disk, not tracked)
 backend/reports/
